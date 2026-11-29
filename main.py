@@ -20,7 +20,7 @@ azul = (0, 0, 255)
 
 # Parametros da cobrinha
 tamanho_quadrado = 20
-fps = 10
+fps = 15
 
 def gerar_comida():
     comida_x = round(random.randint(0, largura-tamanho_quadrado)/float(tamanho_quadrado)) * float(tamanho_quadrado)
@@ -90,6 +90,10 @@ def rodar_jogo():
                 velocidade_x, velocidade_y = selecionar_velocidade(evento.key)
                 
         desenhar_comida(comida_x, comida_y) # desenhando a comida
+        
+        # Condição de bater na borda
+        if (x >= largura or x < 0) or (y >= altura or y < 0):
+            fim_jogo = True
         
         # atualiza a posição da cobra
         x += velocidade_x
