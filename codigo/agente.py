@@ -4,6 +4,9 @@ import random
 import numpy as np
 from collections import deque
 from jogo_agente import JogoDaCobrinhaIA, Direcao, Ponto, TAMANHO_BLOCO
+from modelo import Linear_QNet, QTrainer
+from plot import plot
+
 
 MAX_MEMORIA    = 100_000
 TAMANHO_BATCH  = 1_000
@@ -13,13 +16,13 @@ class Agent:
     def __init__(self):
         self.n_jogos   = 0
         self.epsilon   = 0 # aleatoriedade
-        self.gamma     = 0 # disconto
+        self.gamma     = 0.7 # disconto
         self.memoria   = deque(maxlen=MAX_MEMORIA) # remove elementos do comeco da lista
-        self.modelo    = None  # TODO
-        self.trainador = None   # TODO
+        self.modelo    = Linear_QNet(11, 256, 3)
+        self.trainador = QTrainer(self.modelo, lr=LR, gamma=self.gamma)
      
     def estado(self, jogo):
-        cabeca  = game.cobrinha[0]
+        cabeca  = jogo.cobrinha[0]
         ponto_e = Ponto(cabeca.x - TAMANHO_BLOCO, cabeca.y)
         ponto_d = Ponto(cabeca.x + TAMANHO_BLOCO, cabeca.y)
         ponto_c = Ponto(cabeca.x, cabeca.y - TAMANHO_BLOCO)
@@ -80,14 +83,14 @@ class Agent:
     
     def acao(self,estado):
         # movimentos aleatórios tradeoff exploration / exploitation
-        self.epsilon = 80 - self.n_jogos
+        self.epsilon = 80 - self.n_jogos # tirar hard coded
         movimento_final = [0,0,0]
         if random.randint(0, 200) < self.epsilon:
             movimento = random.randint(0, 2)
             movimento_final[movimento] = 1
         else:
             state0 = torch.tensor(estado, dtype=torch.float)
-            previsao = self.model.predict(state0)
+            previsao = self.modelo(state0)
             movimento = torch.argmax(previsao).item()
             movimento_final[movimento] = 1
             
@@ -108,7 +111,7 @@ def treino():
         movimento_final = agente.acao(estado_antigo)
         
         # faz o movimento e pega um novo estado
-        recompensa, done, pontuacao = game.play_step(movimento_final)
+        recompensa, done, pontuacao = jogo.play_step(movimento_final)
         estado_novo = agente.estado(jogo)
         
         # trina memória curta
@@ -129,7 +132,12 @@ def treino():
                 
             print("Jogo", agente.n_jogos, "Pontuação", pontuacao, "Record", record)
             
-            # TODO plot
+            plot_pontuacao.append(pontuacao)
+            pontuacao_total += pontuacao
+            media_pontuacao = pontuacao_total / agente.n_jogos
+            plot_media_pontuacao.append(media_pontuacao)
+            plot(plot_pontuacao, plot_media_pontuacao)
+            
         
 if __name__ == "__main__":
     treino()

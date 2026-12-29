@@ -114,7 +114,7 @@ class JogoDaCobrinhaIA:
     
     def is_collision(self, pt=None):
         if pt is None:
-            pt = self.head
+            pt = self.cabeca
         # colide com limite da tela
         if pt.x > self.largura - TAMANHO_BLOCO or pt.x < 0 or pt.y > self.altura - TAMANHO_BLOCO or pt.y < 0:
             return True
@@ -140,17 +140,17 @@ class JogoDaCobrinhaIA:
     def _move(self, acao):
         # [reto, direita, esquerda]
         
-        sentido_horario[Direcao.DIREITA, Direcao.BAIXO, Direcao.ESQUERDA, Direcao.CIMA]
+        sentido_horario = [Direcao.DIREITA, Direcao.BAIXO, Direcao.ESQUERDA, Direcao.CIMA]
         index = sentido_horario.index(self.direcao)
         
         if np.array_equal(acao, [1, 0, 0]):
             nova_direcao = sentido_horario[index] # não muda
         elif np.array_equal(acao, [0, 1, 0]):
-            novo_index = (idx+1) % 4 
+            novo_index = (index+1) % 4 
             nova_direcao = sentido_horario[novo_index] # vira para direita: d -> b -> e -> c 
         
         else: # [0, 1, 0]
-            novo_index = (idx-1) % 4 
+            novo_index = (index-1) % 4 
             nova_direcao = sentido_horario[novo_index] # vira para esquerda: d -> c -> e -> b
         
         self.direcao = nova_direcao 
