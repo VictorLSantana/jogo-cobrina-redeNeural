@@ -1,11 +1,21 @@
 
 import pygame
 import random
+import numpy as np
+
 from enum import Enum
 from collections import namedtuple
 
 pygame.init()
 fonte = pygame.font.SysFont("Helvetica", 35)
+
+# reset
+
+
+
+
+
+
 
 class Direcao(Enum):
     DIREITA = 1
@@ -28,7 +38,7 @@ FPS = 15
 LARGURA = 1200 # largura da tela
 ALTURA = 800   # altura da tela
 
-class JogoDaCobrinha:
+class JogoDaCobrinhaIA:
     def __init__(self, largura=LARGURA, altura=ALTURA):
         self.largura = largura
         self.altura = altura
@@ -36,13 +46,16 @@ class JogoDaCobrinha:
         self.tela = pygame.display.set_mode((self.largura, self.altura))
         pygame.display.set_caption('Cobra')
         self.fps = pygame.time.Clock()
-        
+        self.resetar()
+    
+    def resetar(self):
         # estado inicial do jogo (cobrinha indo para direita)
         self.direcao = Direcao.DIREITA
         
         self.cabeca = Ponto(self.largura/2, self.altura/2) # posicao inicial da cabeça da cobrinha
         # corpo da cobrinha é uma lista de pontos (x,y)
-        self.cobrinha = [self.cabeca, 
+        self.cobrinha = [
+                      self.cabeca,  
                       Ponto(self.cabeca.x-TAMANHO_BLOCO, self.cabeca.y), # 2º bloco que a cobrinha ja comeca
                       Ponto(self.cabeca.x-(2*TAMANHO_BLOCO), self.cabeca.y) # 3º bloco que a cobrinha ja comeca
                       ] 
@@ -50,61 +63,63 @@ class JogoDaCobrinha:
         self.pontuacao = 0
         self.comida = None
         self._gerar_comida()
+        self.tempo_partida = 0
+        
+    
         
     def _gerar_comida(self):
-        x = random.randint(0, (self.largura-TAMANHO_BLOCO )//TAMANHO_BLOCO )*TAMANHO_BLOCO 
+        x = random.randint(0, (self.largura-TAMANHO_BLOCO )//TAMANHO_BLOCO )*TAMANHO_BLOCO # 
         y = random.randint(0, (self.altura-TAMANHO_BLOCO )//TAMANHO_BLOCO )*TAMANHO_BLOCO
         self.comida = Ponto(x, y)
         if self.comida in self.cobrinha: # conferir se não vai gerar a comida em cima do corpo da cobrinha
             self._gerar_comida()
         
-    def play_step(self):
+    def play_step(self, acao):
+        
+        self.tempo_partida += 1 # faz o tempo da partida passar
+        
         # 1. pega teclas que o usuário pressionou
         for evento in pygame.event.get(): # checando se alguma tecla foi pressionou
             if evento.type == pygame.QUIT: # checando se clicou no "x" da janela para fechar o jogo
                 pygame.quit() # fecha o jogo
                 quit()
-            if evento.type == pygame.KEYDOWN: # checando se alguma tecla do teclado foi pressionada
-                if evento.key == pygame.K_LEFT: 
-                    self.direcao = Direcao.ESQUERDA # move para esquerda
-                elif evento.key == pygame.K_RIGHT:
-                    self.direcao = Direcao.DIREITA  # move para direita
-                elif evento.key == pygame.K_UP:
-                    self.direcao = Direcao.CIMA     # move para cima
-                elif evento.key == pygame.K_DOWN:
-                    self.direcao = Direcao.BAIXO    # move para cima
         
         # 2. movimentacao
-        self._move(self.direcao) # atualiza a cabeça da cobrinha
-        self.cobrinha.insert(0, self.cabeca)
+        self._move(acao) # atualiza a cabeça da cobrinha
+        self.cobrinha.insert(0, self.cabeca) # insere um ponto na primeira posicao da cabeça da cobrinha conforme ela for andando, isso gera na tela o movimento
         
         # 3. verifica se game over
+        recompensa = 0
         game_over = False
-        if self._is_collision():
+        if self._is_collision() or self.tempo_partida > 100*len(self.cobrinha ):
             game_over = True
-            return game_over, self.pontuacao
+            recompensa = -10
+            return recompensa,  game_over, self.pontuacao
             
         # 4. cria uma nova comida ou continua o movimento
         # se colidiu com a comida
         if self.cabeca == self.comida:
             self.pontuacao += 1
+            recompensa = 10
             self._gerar_comida()
         # se não tá colidindo com nada
         else:
-            self.cobrinha.pop() #apaga o rabo da cobrinha conforme ela for andando
-            #print(self.cobrinha.pop()) #apaga o rabo da cobrinha conforme ela for andando
+            self.cobrinha.pop() # apaga o último ponto da cobrinha conforme ela for andando, isso gera na tela o movimento
+        
         # 5. atualiza tela e o clock
         self.atualiza_tela()
         self.fps.tick(FPS)
-        # 6. retorna game over e a pontuação
-        return game_over, self.pontuacao
+        # 6. retorna recompensa, game over e a pontuação
+        return recompensa, game_over, self.pontuacao
     
-    def _is_collision(self):
+    def _is_collision(self, pt=None):
+        if pt is None:
+            pt = self.head
         # colide com limite da tela
-        if self.cabeca.x > self.largura - TAMANHO_BLOCO or self.cabeca.x < 0 or self.cabeca.y > self.altura - TAMANHO_BLOCO or self.cabeca.y < 0:
+        if pt.x > self.largura - TAMANHO_BLOCO or pt.x < 0 or pt.y > self.altura - TAMANHO_BLOCO or pt.y < 0:
             return True
         # colide com o próprio corpo
-        if self.cabeca in self.cobrinha[1:]:
+        if pt in self.cobrinha[1:]:
             return True
         
         return False
@@ -112,9 +127,9 @@ class JogoDaCobrinha:
     def atualiza_tela(self):
         self.tela.fill(PRETO)
         
-        for pt in self.cobrinha: # desenha todos os pontos (x,y) dentro da lista de pontos que é a cobrinha
-            pygame.draw.rect(self.tela, AZUL1, pygame.Rect(pt.x, pt.y, TAMANHO_BLOCO, TAMANHO_BLOCO)) # desenha os pontos da cobrinha (lista) na tela
-            pygame.draw.rect(self.tela, AZUL2, pygame.Rect(pt.x+4, pt.y+4, 12, 12)) # desenha pontos um pouco maiores para fazer de borda
+        for ponto in self.cobrinha: # desenha todos os pontos (x,y) dentro da lista de pontos que é a cobrinha
+            pygame.draw.rect(self.tela, AZUL1, pygame.Rect(ponto.x, ponto.y, TAMANHO_BLOCO, TAMANHO_BLOCO)) # desenha os pontos da cobrinha (lista) na tela
+            pygame.draw.rect(self.tela, AZUL2, pygame.Rect(ponto.x+4, ponto.y+4, 12, 12)) # desenha pontos um pouco maiores para fazer de borda
             
         pygame.draw.rect(self.tela, VERMELHO, pygame.Rect(self.comida.x, self.comida.y, TAMANHO_BLOCO, TAMANHO_BLOCO)) # desenha a comida
         
@@ -122,32 +137,34 @@ class JogoDaCobrinha:
         self.tela.blit(text, [0, 0])
         pygame.display.flip()
         
-    def _move(self, direcao):
+    def _move(self, acao):
+        # [reto, direita, esquerda]
+        
+        sentido_horario[Direcao.DIREITA, Direcao.BAIXO, Direcao.ESQUERDA, Direcao.CIMA]
+        index = sentido_horario.index(self.direcao)
+        
+        if np.array_equal(acao, [1, 0, 0]):
+            nova_direcao = sentido_horario[index] # não muda
+        elif np.array_equal(acao, [0, 1, 0]):
+            novo_index = (idx+1) % 4 
+            nova_direcao = sentido_horario[novo_index] # vira para direita: d -> b -> e -> c 
+        
+        else: # [0, 1, 0]
+            novo_index = (idx-1) % 4 
+            nova_direcao = sentido_horario[novo_index] # vira para esquerda: d -> c -> e -> b
+        
+        self.direcao = nova_direcao 
+        
         x = self.cabeca.x
         y = self.cabeca.y
-        if direcao == Direcao.DIREITA: # se ta movendo para direita
+        if self.direcao == Direcao.DIREITA: # se ta movendo para direita
             x += TAMANHO_BLOCO # aumenta o valor da posição x por um bloco
-        elif direcao == Direcao.ESQUERDA: # se a movendo para esquerda
+        elif self.direcao == Direcao.ESQUERDA: # se a movendo para esquerda
             x -= TAMANHO_BLOCO # diminui o valor da posição x por um bloco
-        elif direcao == Direcao.BAIXO: # se tá movendo para baixo
+        elif self.direcao == Direcao.BAIXO: # se tá movendo para baixo
             y += TAMANHO_BLOCO # aumenta o valor da posição y por um bloco
-        elif direcao == Direcao.CIMA: # se tá movendo par cima
+        elif self.direcao == Direcao.CIMA: # se tá movendo par cima
             y -= TAMANHO_BLOCO # diminui o valor da posição y por um bloco
             
         self.cabeca = Ponto(x, y)
             
-
-if __name__ == '__main__':
-    jogo = JogoDaCobrinha()
-    
-    # loop do jogo
-    while True:
-        game_over, score = jogo.play_step()
-        
-        if game_over == True:
-            break
-        
-    print('Pontuação Final:', score)
-        
-        
-    pygame.quit()
