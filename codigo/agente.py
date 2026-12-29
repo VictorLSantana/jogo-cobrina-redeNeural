@@ -1,0 +1,135 @@
+
+import torch
+import random
+import numpy as np
+from collections import deque
+from jogo_agente import JogoDaCobrinhaIA, Direcao, Ponto, TAMANHO_BLOCO
+
+MAX_MEMORIA    = 100_000
+TAMANHO_BATCH  = 1_000
+LR             = 0.001
+
+class Agent:
+    def __init__(self):
+        self.n_jogos   = 0
+        self.epsilon   = 0 # aleatoriedade
+        self.gamma     = 0 # disconto
+        self.memoria   = deque(maxlen=MAX_MEMORIA) # remove elementos do comeco da lista
+        self.modelo    = None  # TODO
+        self.trainador = None   # TODO
+     
+    def estado(self, jogo):
+        cabeca  = game.cobrinha[0]
+        ponto_e = Ponto(cabeca.x - TAMANHO_BLOCO, cabeca.y)
+        ponto_d = Ponto(cabeca.x + TAMANHO_BLOCO, cabeca.y)
+        ponto_c = Ponto(cabeca.x, cabeca.y - TAMANHO_BLOCO)
+        ponto_b = Ponto(cabeca.x, cabeca.y + TAMANHO_BLOCO)
+        
+        dir_e   = jogo.direcao == Direcao.ESQUERDA
+        dir_d   = jogo.direcao == Direcao.DIREITA
+        dir_c   = jogo.direcao == Direcao.CIMA
+        dir_b   = jogo.direcao == Direcao.BAIXO
+        
+        estado = [
+            # perigo a frente
+            (dir_e and jogo.is_collision(ponto_e)) or
+            (dir_d and jogo.is_collision(ponto_d)) or
+            (dir_c and jogo.is_collision(ponto_c)) or
+            (dir_b and jogo.is_collision(ponto_b)),
+            
+            # perigo a direita
+            (dir_c and jogo.is_collision(ponto_d)) or
+            (dir_b and jogo.is_collision(ponto_e)) or
+            (dir_e and jogo.is_collision(ponto_c)) or
+            (dir_d and jogo.is_collision(ponto_b)),
+            
+            # perigo a esquerda
+            (dir_b and jogo.is_collision(ponto_d)) or
+            (dir_c and jogo.is_collision(ponto_e)) or
+            (dir_d and jogo.is_collision(ponto_c)) or
+            (dir_e and jogo.is_collision(ponto_b)),
+            
+            # direção do movimento
+            dir_e,
+            dir_d,
+            dir_c,
+            dir_b,
+            
+            # posição da comida
+            jogo.comida.x < jogo.cabeca.x,  # comida a esquerda
+            jogo.comida.x > jogo.cabeca.x,  # comida a direita
+            jogo.comida.y < jogo.cabeca.y,  # comida a cima
+            jogo.comida.y > jogo.cabeca.y,  # comida a baixo
+        ]
+            
+        return np.array(estado, dtype=int) # converte t ou f para 1 ou 0
+        
+    def lembranca(self, estado, acao, recompensa, prox_estado, completo):
+        self.memoria.append((estado, acao, recompensa, prox_estado, completo)) # remove a lembrança mais antiga se ultrapassar a memoria
+    
+    def treinando_memoria_longa(self):
+        if len(self.memoria) > TAMANHO_BATCH:
+            mini_amostra = random.sample(self.memoria, TAMANHO_BATCH) # lista de tuplas 
+        else:
+            mini_amostra = self.memoria
+        estado, acao, recompensa, prox_estado, completo = zip(*mini_amostra)
+        self.trainador.passo_treino(estado, acao, recompensa, prox_estado, completo)
+    
+    def treinando_memoria_curta(self, estado, acao, recompensa, prox_estado, completo):
+        self.trainador.passo_treino(estado, acao, recompensa, prox_estado, completo)
+    
+    def acao(self,estado):
+        # movimentos aleatórios tradeoff exploration / exploitation
+        self.epsilon = 80 - self.n_jogos
+        movimento_final = [0,0,0]
+        if random.randint(0, 200) < self.epsilon:
+            movimento = random.randint(0, 2)
+            movimento_final[movimento] = 1
+        else:
+            state0 = torch.tensor(estado, dtype=torch.float)
+            previsao = self.model.predict(state0)
+            movimento = torch.argmax(previsao).item()
+            movimento_final[movimento] = 1
+            
+        return movimento_final
+        
+def treino():
+    plot_pontuacao = []
+    plot_media_pontuacao = []
+    pontuacao_total = 0
+    record = 0 
+    agente = Agent()
+    jogo = JogoDaCobrinhaIA()
+    while True:
+        # pega o estado antigo
+        estado_antigo = agente.estado(jogo)
+
+        # pega o movimento
+        movimento_final = agente.acao(estado_antigo)
+        
+        # faz o movimento e pega um novo estado
+        recompensa, done, pontuacao = game.play_step(movimento_final)
+        estado_novo = agente.estado(jogo)
+        
+        # trina memória curta
+        agente.treinando_memoria_curta(estado_antigo, movimento_final, recompensa, estado_novo, done)
+        
+        # lembranca
+        agente.lembranca(estado_antigo, movimento_final, recompensa, estado_novo, done)
+        
+        if done:
+            # treina memoria longa, plota o resultado
+            jogo.resetar()
+            agente.n_jogos += 1
+            agente.treinando_memoria_longa()
+            
+            if pontuacao > record:
+                record = pontuacao
+                # agente.model.save()
+                
+            print("Jogo", agente.n_jogos, "Pontuação", pontuacao, "Record", record)
+            
+            # TODO plot
+        
+if __name__ == "__main__":
+    treino()

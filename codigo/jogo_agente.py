@@ -91,7 +91,7 @@ class JogoDaCobrinhaIA:
         # 3. verifica se game over
         recompensa = 0
         game_over = False
-        if self._is_collision() or self.tempo_partida > 100*len(self.cobrinha ):
+        if self.is_collision() or self.tempo_partida > 100*len(self.cobrinha ):
             game_over = True
             recompensa = -10
             return recompensa,  game_over, self.pontuacao
@@ -112,7 +112,7 @@ class JogoDaCobrinhaIA:
         # 6. retorna recompensa, game over e a pontuação
         return recompensa, game_over, self.pontuacao
     
-    def _is_collision(self, pt=None):
+    def is_collision(self, pt=None):
         if pt is None:
             pt = self.head
         # colide com limite da tela
