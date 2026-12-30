@@ -42,7 +42,7 @@ class JogoDaCobrinha:
         # estado inicial do jogo (cobrinha indo para direita)
         self.direcao = Direcao.DIREITA
         
-        self.cabeca = Ponto(self.largura/2, self.altura/2) # posicao inicial da cabeça da cobrinha
+        self.cabeca = Ponto((self.largura//(TAMANHO_BLOCO*5))*TAMANHO_BLOCO, (self.altura//(TAMANHO_BLOCO*5))*TAMANHO_BLOCO) # posicao inicial da cabeça da cobrinha
         # corpo da cobrinha é uma lista de pontos (x,y)
         self.cobrinha = [
                       self.cabeca,  

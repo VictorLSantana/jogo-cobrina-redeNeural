@@ -16,9 +16,9 @@ class Agent:
     def __init__(self):
         self.n_jogos   = 0
         self.epsilon   = 0 # aleatoriedade
-        self.gamma     = 0.7 # disconto
+        self.gamma     = 0.8 # disconto
         self.memoria   = deque(maxlen=MAX_MEMORIA) # remove elementos do comeco da lista
-        self.modelo    = Linear_QNet(11, 256, 3)
+        self.modelo    = Linear_QNet(11, 256, 3) # entrada da rede neural
         self.trainador = QTrainer(self.modelo, lr=LR, gamma=self.gamma)
      
     def estado(self, jogo):
@@ -128,7 +128,7 @@ def treino():
             
             if pontuacao > record:
                 record = pontuacao
-                # agente.model.save()
+                agente.modelo.save()
                 
             print("Jogo", agente.n_jogos, "Pontuação", pontuacao, "Record", record)
             

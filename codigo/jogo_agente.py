@@ -9,14 +9,6 @@ from collections import namedtuple
 pygame.init()
 fonte = pygame.font.SysFont("Helvetica", 35)
 
-# reset
-
-
-
-
-
-
-
 class Direcao(Enum):
     DIREITA = 1
     ESQUERDA = 2
@@ -33,10 +25,10 @@ AZUL2 = (0, 100, 255)
 PRETO = (0,0,0)
 
 TAMANHO_BLOCO = 20
-FPS = 15
+FPS = 50
 
-LARGURA = 1200 # largura da tela
-ALTURA = 800   # altura da tela
+LARGURA = 800 # largura da tela
+ALTURA = 620    # altura da tela
 
 class JogoDaCobrinhaIA:
     def __init__(self, largura=LARGURA, altura=ALTURA):
@@ -44,7 +36,7 @@ class JogoDaCobrinhaIA:
         self.altura = altura
         # tela inicial
         self.tela = pygame.display.set_mode((self.largura, self.altura))
-        pygame.display.set_caption('Cobra')
+        pygame.display.set_caption('Jogo da Cobrinha')
         self.fps = pygame.time.Clock()
         self.resetar()
     
@@ -52,7 +44,7 @@ class JogoDaCobrinhaIA:
         # estado inicial do jogo (cobrinha indo para direita)
         self.direcao = Direcao.DIREITA
         
-        self.cabeca = Ponto(self.largura/2, self.altura/2) # posicao inicial da cabeça da cobrinha
+        self.cabeca = Ponto((self.largura//(TAMANHO_BLOCO*5))*TAMANHO_BLOCO, (self.altura//(TAMANHO_BLOCO*5))*TAMANHO_BLOCO) # posicao inicial da cabeça da cobrinha
         # corpo da cobrinha é uma lista de pontos (x,y)
         self.cobrinha = [
                       self.cabeca,  
@@ -91,7 +83,7 @@ class JogoDaCobrinhaIA:
         # 3. verifica se game over
         recompensa = 0
         game_over = False
-        if self.is_collision() or self.tempo_partida > 100*len(self.cobrinha ):
+        if self.is_collision() or self.tempo_partida > 60*len(self.cobrinha ):
             game_over = True
             recompensa = -10
             return recompensa,  game_over, self.pontuacao

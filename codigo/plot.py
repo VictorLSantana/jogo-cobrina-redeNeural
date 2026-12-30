@@ -1,14 +1,17 @@
 
 import matplotlib.pyplot as plt
 from IPython import display
+import os
 
 plt.ion()
+
+caminho_pasta = "modelo/grafico"
 
 def plot(scores, mean_scores):
     display.clear_output(wait=True)
     display.display(plt.gcf())
     plt.clf()
-    plt.title('Trainando..')
+    plt.title('Treinamento')
     plt.xlabel('Numero de jogos')
     plt.ylabel('Pontuação')
     plt.plot(scores)
@@ -18,3 +21,6 @@ def plot(scores, mean_scores):
     plt.text(len(mean_scores)-1, mean_scores[-1], str(mean_scores[-1]))
     plt.show(block=False)
     plt.pause(.1)
+    if not os.path.exists(caminho_pasta):
+        os.makedirs(caminho_pasta)
+    plt.savefig(os.path.join(caminho_pasta, "grafico_treinamento.png"))
