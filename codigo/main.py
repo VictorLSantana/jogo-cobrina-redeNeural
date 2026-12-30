@@ -114,11 +114,10 @@ def treino():
     record = 0 
     agente = Agent()
     jogo = JogoDaCobrinhaIA()
+    if os.path.exists(caminho_versao_modelo):
+        # se modelo já foi treinado anteriormente não precisa treinar do 0
+        record = pd.read_csv(caminho_versao_modelo, index_col=0, sep=",")["record"][0]
     while True:
-        if os.path.exists(caminho_versao_modelo):
-            # se modelo já foi treinado anteriormente não precisa treinar do 0
-            record = pd.read_csv(caminho_versao_modelo, index_col=0, sep=",")["record"][0]
-        
         # pega o estado antigo
         estado_antigo = agente.estado(jogo)
 
@@ -141,7 +140,7 @@ def treino():
             agente.n_jogos += 1
             agente.treinando_memoria_longa()
             
-            if pontuacao > record:
+            if pontuacao > record: # só salva o modelo novo se bater o record anterior
                 record = pontuacao
                 agente.modelo.save(n_jogos=agente.n_jogos, record=record )
                 
@@ -149,7 +148,7 @@ def treino():
             
             plot_pontuacao.append(pontuacao)
             pontuacao_total += pontuacao
-            media_pontuacao = pontuacao_total / agente.n_jogos
+            media_pontuacao = pontuacao_total / len(plot_pontuacao)
             plot_media_pontuacao.append(media_pontuacao)
             plot(plot_pontuacao, plot_media_pontuacao)
             

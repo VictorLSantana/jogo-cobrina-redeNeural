@@ -25,7 +25,7 @@ AZUL2 = (0, 100, 255)
 PRETO = (0,0,0)
 
 TAMANHO_BLOCO = 20
-FPS = 50
+FPS = 60
 
 LARGURA = 800 # largura da tela
 ALTURA = 620    # altura da tela
