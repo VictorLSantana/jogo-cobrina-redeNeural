@@ -1,7 +1,9 @@
 
 import torch
 import random
+import os
 import numpy as np
+import pandas as pd
 from collections import deque
 from jogo_agente import JogoDaCobrinhaIA, Direcao, Ponto, TAMANHO_BLOCO
 from modelo import Linear_QNet, QTrainer
@@ -12,13 +14,22 @@ MAX_MEMORIA    = 100_000
 TAMANHO_BATCH  = 1_000
 LR             = 0.001
 
+caminho_modelo = "modelo/modelo.pth"
+caminho_versao_modelo = "modelo/versao_modelo.csv"
 class Agent:
     def __init__(self):
-        self.n_jogos   = 0
+        if os.path.exists(caminho_versao_modelo):
+            # se modelo já foi treinado anteriormente não precisa treinar do 0
+            self.n_jogos = pd.read_csv(caminho_versao_modelo, index_col=0, sep=",")["n_jogos"][0]
+        else:
+            self.n_jogos   = 0 # caso contrário, o treinamento será iniciado do jogo 0
         self.epsilon   = 0 # aleatoriedade
-        self.gamma     = 0.8 # disconto
+        self.gamma     = 0.97 # disconto
         self.memoria   = deque(maxlen=MAX_MEMORIA) # remove elementos do comeco da lista
         self.modelo    = Linear_QNet(11, 256, 3) # entrada da rede neural
+        if os.path.exists(caminho_modelo): # se modelo já foi treinado anteriormente não precisa treinar do 0
+            pesos = torch.load(caminho_modelo, weights_only=True)
+            self.modelo.load_state_dict(pesos)
         self.trainador = QTrainer(self.modelo, lr=LR, gamma=self.gamma)
      
     def estado(self, jogo):
@@ -104,6 +115,10 @@ def treino():
     agente = Agent()
     jogo = JogoDaCobrinhaIA()
     while True:
+        if os.path.exists(caminho_versao_modelo):
+            # se modelo já foi treinado anteriormente não precisa treinar do 0
+            record = pd.read_csv(caminho_versao_modelo, index_col=0, sep=",")["record"][0]
+        
         # pega o estado antigo
         estado_antigo = agente.estado(jogo)
 
@@ -128,7 +143,7 @@ def treino():
             
             if pontuacao > record:
                 record = pontuacao
-                agente.modelo.save()
+                agente.modelo.save(n_jogos=agente.n_jogos, record=record )
                 
             print("Jogo", agente.n_jogos, "Pontuação", pontuacao, "Record", record)
             

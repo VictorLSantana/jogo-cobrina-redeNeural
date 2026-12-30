@@ -3,7 +3,9 @@ import torch
 import torch.nn as nn
 import torch.optim as optim
 import torch.nn.functional as F
+import pandas as pd
 import os
+
 
 class Linear_QNet(nn.Module):
     def __init__(self, input_size, hidden_size, output_size):
@@ -16,13 +18,17 @@ class Linear_QNet(nn.Module):
         x = self.linear2(x)
         return x
 
-    def save(self, file_name='modelo.pth'):
-        model_folder_path = './modelo'
-        if not os.path.exists(model_folder_path):
-            os.makedirs(model_folder_path)
+    def save(self, file_name='modelo.pth', n_jogos=None, record=None):
+        pasta_modelo = './modelo'
+        if not os.path.exists(pasta_modelo):
+            os.makedirs(pasta_modelo)
 
-        file_name = os.path.join(model_folder_path, file_name)
+        file_name = os.path.join(pasta_modelo, file_name)
         torch.save(self.state_dict(), file_name)
+        # salvando n_jogos e record
+        data = [n_jogos, record]
+        df = pd.DataFrame(columns=["n_jogos", "record"], data=[data])
+        df.to_csv(os.path.join(pasta_modelo, "versao_modelo.csv"))
 
 
 class QTrainer:
